@@ -94,7 +94,7 @@ func main() {
 		log.Printf("previewing %s for %s", url, remoteip)
 		resp, err := proxy(r.Context(), r, buildUrl(url, isStatic))
 		if err == ErrForbiddenContentType {
-			log.Println("nope:", url)
+			log.Printf("refusing to serve %s from %s", url, remoteip)
 			nope(w)
 			return
 		}
