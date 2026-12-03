@@ -2,15 +2,18 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 )
 
-var ua = "mediaproxyoma [https://github.com/Yonle/mediaproxyoma] - v0.3"
+var ua = "mediaproxyoma/0.3 - https://github.com/Yonle/mediaproxyoma"
+var ErrForbiddenContentType error = errors.New("forbidden content type")
 
 func init() {
 	if ua_n, e := os.LookupEnv("USER_AGENT"); e {
@@ -32,6 +35,16 @@ var hc = http.Client{
 	},
 }
 
+func ContentTypeNotAllowed(ct string) bool {
+	// if it's not under any of the following, reject
+	isMedia :=
+		strings.HasPrefix(ct, "image/") ||
+			strings.HasPrefix(ct, "video/") ||
+			strings.HasPrefix(ct, "audio/")
+
+	return !isMedia
+}
+
 func proxy(ctx context.Context, r *http.Request, origin_url string) (resp *http.Response, err error) {
 	req, err := http.NewRequestWithContext(ctx, r.Method, origin_url, nil)
 	if err != nil {
@@ -41,7 +54,16 @@ func proxy(ctx context.Context, r *http.Request, origin_url string) (resp *http.
 	copyClientHeaders(req.Header, r.Header)
 	req.Header.Set("User-Agent", ua)
 
-	return hc.Do(req)
+	_resp, _err := hc.Do(req)
+	if _err != nil {
+		return nil, _err
+	}
+
+	if ContentTypeNotAllowed(_resp.Header.Get("content-type")) {
+		return nil, ErrForbiddenContentType
+	}
+
+	return _resp, _err
 }
 
 func buildUrl(upstr string, isStatic bool) string {
