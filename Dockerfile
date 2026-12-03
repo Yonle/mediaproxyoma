@@ -1,6 +1,6 @@
 # -- build
 
-FROM docker.io/alpine:20260127 AS builder
+FROM docker.io/alpine:20261128 AS builder
 
 RUN apk add --no-cache go
 
@@ -11,7 +11,7 @@ RUN env CGO_ENABLED=0 go build -v -trimpath -ldflags="-s -w -buildid=" -buildvcs
 
 # -- after build
 
-FROM docker.io/alpine:20260127
+FROM docker.io/alpine:20261128
 
 LABEL org.opencontainers.image.source="https://github.com/Yonle/mediaproxyoma" \
       org.opencontainers.image.description="pleroma/akkoma alternative mediaproxy backend" \
