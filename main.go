@@ -41,6 +41,10 @@ func main() {
 
 		log.Println("proxying", url)
 		resp, err := proxy(r.Context(), r, url)
+		if err == ErrForbiddenContentType {
+			nope(w)
+			return
+		}
 		if err != nil {
 			log.Println("give up on fetching to upstream:", err)
 			http.Error(w, err.Error(), http.StatusBadGateway)
@@ -63,6 +67,11 @@ func main() {
 
 		log.Println("previewing", url)
 		resp, err := proxy(r.Context(), r, buildUrl(url, isStatic))
+		if err == ErrForbiddenContentType {
+			nope(w)
+			return
+		}
+
 		if err != nil {
 			log.Println("can't fetch from bwhero:", err)
 
