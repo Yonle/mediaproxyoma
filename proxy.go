@@ -36,13 +36,10 @@ var hc = http.Client{
 }
 
 func ContentTypeNotAllowed(ct string) bool {
-	// if it's not under any of the following, reject
-	isMedia :=
-		strings.HasPrefix(ct, "image/") ||
-			strings.HasPrefix(ct, "video/") ||
-			strings.HasPrefix(ct, "audio/")
+	isHTML := strings.EqualFold(ct, "text/html") ||
+		strings.EqualFold(ct, "application/xhtml+xml")
 
-	return !isMedia
+	return isHTML
 }
 
 func proxy(ctx context.Context, r *http.Request, origin_url string) (resp *http.Response, err error) {
