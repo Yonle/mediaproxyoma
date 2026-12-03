@@ -60,7 +60,8 @@ func proxy(ctx context.Context, r *http.Request, origin_url string) (resp *http.
 	}
 
 	if ContentTypeNotAllowed(_resp.Header.Get("content-type")) {
-		return nil, ErrForbiddenContentType
+		_resp.Body.Close()
+		return _resp, ErrForbiddenContentType
 	}
 
 	return _resp, _err

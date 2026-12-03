@@ -66,7 +66,7 @@ func main() {
 		resp, err := proxy(r.Context(), r, url)
 		if err == ErrForbiddenContentType {
 			log.Printf("refusing to serve %s from %s", url, remoteip)
-			nope(w)
+			nope(w, resp.StatusCode)
 			return
 		}
 		if err != nil {
@@ -95,7 +95,7 @@ func main() {
 		resp, err := proxy(r.Context(), r, buildUrl(url, isStatic))
 		if err == ErrForbiddenContentType {
 			log.Printf("refusing to serve %s from %s", url, remoteip)
-			nope(w)
+			nope(w, resp.StatusCode)
 			return
 		}
 
@@ -105,7 +105,7 @@ func main() {
 			resp, err := proxy(r.Context(), r, url)
 			if err == ErrForbiddenContentType {
 				log.Printf("refusing to serve %s from %s", url, remoteip)
-				nope(w)
+				nope(w, resp.StatusCode)
 				return
 			}
 			if err != nil {

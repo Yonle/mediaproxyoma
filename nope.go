@@ -16,8 +16,9 @@ func init() {
 	nopeSvg_size = len(nopeSvg)
 }
 
-func nope(w http.ResponseWriter) {
+func nope(w http.ResponseWriter, st int) {
 	w.Header().Set("Content-Type", "image/svg+xml")
 	w.Header().Set("Content-Length", strconv.Itoa(nopeSvg_size))
+	w.WriteHeader(st)
 	w.Write(nopeSvg)
 }
