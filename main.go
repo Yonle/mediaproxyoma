@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 )
 
 var proxypath = "/proxy/"
@@ -21,6 +23,26 @@ func init() {
 	}
 }
 
+func getRemoteAddr(r *http.Request) string {
+	for _, h := range []string{
+		"CF-Connecting-IP",
+		"True-Client-IP",
+		"X-Real-IP",
+		"X-Forwarded-For",
+	} {
+		if ip := r.Header.Get(h); ip != "" {
+			return strings.TrimSpace(strings.Split(ip, ",")[0])
+		}
+	}
+
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err == nil {
+		return host
+	}
+
+	return r.RemoteAddr
+}
+
 func main() {
 	if proxyhost == "" || listen == "" {
 		log.Println("please set LISTEN and BWHERO_HOST environment variable before running.")
@@ -31,6 +53,7 @@ func main() {
 
 	http.HandleFunc(proxypath, func(w http.ResponseWriter, r *http.Request) {
 		url, err := getUrl(r.URL.Path[len(proxypath):])
+		remoteip := getRemoteAddr(r)
 
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
@@ -39,9 +62,10 @@ func main() {
 
 		filename := r.URL.Query().Get("name")
 
-		log.Println("proxying", url)
+		log.Printf("serving %s for %s", url, remoteip)
 		resp, err := proxy(r.Context(), r, url)
 		if err == ErrForbiddenContentType {
+			log.Printf("refusing to serve %s from %s", url, remoteip)
 			nope(w)
 			return
 		}
@@ -65,9 +89,12 @@ func main() {
 		isStatic := q.Get("static") == "true"
 		filename := q.Get("name")
 
-		log.Println("previewing", url)
+		remoteip := getRemoteAddr(r)
+
+		log.Printf("previewing %s for %s", url, remoteip)
 		resp, err := proxy(r.Context(), r, buildUrl(url, isStatic))
 		if err == ErrForbiddenContentType {
+			log.Println("nope:", url)
 			nope(w)
 			return
 		}
@@ -76,6 +103,11 @@ func main() {
 			log.Println("can't fetch from bwhero:", err)
 
 			resp, err := proxy(r.Context(), r, url)
+			if err == ErrForbiddenContentType {
+				log.Printf("refusing to serve %s from %s", url, remoteip)
+				nope(w)
+				return
+			}
 			if err != nil {
 				log.Println("give up on fetching to upstream:", err)
 				http.Error(w, "clusterbad", http.StatusBadGateway)
